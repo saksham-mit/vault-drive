@@ -778,7 +778,7 @@
       if (pwErr) throw err(pwErr);
       if (db.users.find((u) => u.email === email)) throw err('An account with this email already exists');
       const u = { id: db.seq.user++, name, email, passHash: hash(password), created_at: now() };
-      db.users.push(u); settingsFor(u.id); db.vaultPins[u.id] = hash('1234'); db.session = u.id;
+      db.users.push(u); settingsFor(u.id); db.session = u.id;
       logActivity(u.id, '✦', 'Account created'); save();
       return { user: { id: u.id, name: u.name, email: u.email, created_at: u.created_at } };
     },
@@ -787,6 +787,10 @@
       const email = (body.email || '').trim().toLowerCase(), password = body.password || '';
       const u = db.users.find((x) => x.email === email);
       if (!u || u.passHash !== hash(password)) throw err('Invalid email or password');
+      if (db.vaultPins && db.vaultPins[u.id] === hash('1234')) {
+        delete db.vaultPins[u.id];
+        if (db._unlocked) delete db._unlocked[u.id];
+      }
       db.session = u.id; save();
       return { user: { id: u.id, name: u.name, email: u.email, created_at: u.created_at } };
     },
@@ -1105,6 +1109,14 @@
     'GET /api/vault/status': async () => {
       const u = requireUser();
       const db = load();
+      /* Heal legacy bug: signups used to get a default '1234' PIN the user never chose.
+         '1234' can never be a valid user PIN (validatePin blocks weak/sequence PINs), so
+         removing it restores the create-password flow. */
+      if (db.vaultPins && db.vaultPins[u.id] === hash('1234')) {
+        delete db.vaultPins[u.id];
+        if (db._unlocked) delete db._unlocked[u.id];
+        save();
+      }
       return { hasPin: !!db.vaultPins[u.id], unlocked: !!db.vaultPins[u.id] && !!db._unlocked && !!db._unlocked[u.id],
                hasPrivatePin: !!(db.vaultPinsPriv && db.vaultPinsPriv[u.id]), privUnlocked: !!(db._unlockedPriv && db._unlockedPriv[u.id]) };
     },
