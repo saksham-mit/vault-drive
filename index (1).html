@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>VaultDrive — Files App</title>
+<link rel="stylesheet" href="css/style.css?v=7">
+</head>
+<body class="mono">
+
+<!-- ============ APP SPLASH / LOGIN ============ -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-left">
+    <div class="auth-left-inner">
+      <div class="splash-logo">◼</div>
+      <h1>VaultDrive</h1>
+      <p class="splash-sub">Your files. Your IDs. One secure app.</p>
+      <div class="splash-feats">
+        <span>▤ Files</span><span>☁ Cloud Sync</span><span>↗ Share</span><span>⬣ Private Vault</span><span>▭ ID Wallet</span><span>✦ AI</span>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button id="tabLogin" class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+        <button id="tabSignup" class="auth-tab" onclick="switchAuthTab('signup')">Create Account</button>
+      </div>
+      <div id="loginForm">
+        <h2>Welcome back</h2>
+        <p class="form-sub">Login to open your vault</p>
+        <label class="field"><span>Email Address</span><div class="input-wrap"><span class="input-icon">✉</span><input type="email" id="loginEmail" placeholder="you@example.com" required></div></label>
+        <label class="field"><span>Password</span><div class="input-wrap"><span class="input-icon">●</span><input type="password" id="loginPassword" placeholder="Enter your password" required><button type="button" class="eye-btn" onclick="togglePass('loginPassword',this)">◉</button></div></label>
+        <div class="form-row"><label class="check"><input type="checkbox" id="rememberMe" checked> Remember me</label><a href="#" onclick="showToast('Password reset link sent (demo)','info');return false;" class="link">Forgot password?</a></div>
+        <div id="loginError" class="error-box" style="display:none"></div>
+        <button type="button" class="btn-primary btn-full" id="loginBtn" onclick="handleLogin(event)">Login →</button>
+        <div class="divider"><span>or</span></div>
+        <p class="auth-foot">New here? <a href="#" onclick="switchAuthTab('signup');return false;">Create free account</a></p>
+      </div>
+      <div id="signupForm" style="display:none">
+        <h2>Create your vault</h2>
+        <p class="form-sub">Free forever • storage sized to your device</p>
+        <label class="field"><span>Full Name</span><div class="input-wrap"><span class="input-icon">◯</span><input type="text" id="signupName" placeholder="e.g. Aarav Sharma" required></div></label>
+        <label class="field"><span>Email Address</span><div class="input-wrap"><span class="input-icon">✉</span><input type="email" id="signupEmail" placeholder="you@example.com" required></div></label>
+        <label class="field"><span>Password</span><div class="input-wrap"><span class="input-icon">●</span><input type="password" id="signupPassword" placeholder="Min. 6 characters" required minlength="6"><button type="button" class="eye-btn" onclick="togglePass('signupPassword',this)">◉</button></div><div class="pass-meter"><div id="passBar" class="pass-bar"></div></div><small id="passHint" class="hint">Use 6+ characters with numbers &amp; symbols</small></label>
+        <label class="field"><span>Confirm Password</span><div class="input-wrap"><span class="input-icon">●</span><input type="password" id="signupConfirm" placeholder="Repeat password" required></div></label>
+        <label class="check" style="margin:4px 0 14px"><input type="checkbox" id="agreeTerms" required> I agree to Terms &amp; Privacy Policy</label>
+        <div id="signupError" class="error-box" style="display:none"></div>
+        <button type="button" class="btn-primary btn-full" id="signupBtn" onclick="handleSignup(event)">Create My Vault →</button>
+        <p class="auth-foot">Already have an account? <a href="#" onclick="switchAuthTab('login');return false;">Login</a></p>
+      </div>
+      <div class="secure-note">🔐 Secured with authentication • Database backed</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="appShell" class="app-shell" style="display:none">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon small">◼</div>
+      <div><div class="brand-name light">VaultDrive</div><div class="brand-sub light">Files App</div></div>
+      <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
+      <button class="side-collapse-btn" onclick="toggleSideCollapse()" title="Collapse sidebar">⇤</button>
+    </div>
+    <button class="btn-upload-side" onclick="openUploadModal()">＋ Upload Files</button>
+    <nav class="side-nav">
+      <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">Home</button>
+      <button class="nav-item" data-view="files" onclick="switchView('files')">My Files</button>
+      <div class="nav-label">CATEGORIES</div>
+      <button class="nav-item" data-view="downloads" onclick="switchView('downloads')">Downloads</button>
+      <button class="nav-item" data-view="documents" onclick="switchView('documents')">Documents</button>
+      <button class="nav-item" data-view="audio" onclick="switchView('audio')">Audio</button>
+      <button class="nav-item" data-view="images" onclick="switchView('images')">Images</button>
+      <button class="nav-item" data-view="videos" onclick="switchView('videos')">Videos</button>
+      <button class="nav-item" data-view="screenshots" onclick="switchView('screenshots')">Screenshots</button>
+      <div class="nav-label">SHARING</div>
+      <button class="nav-item" data-view="cloud" onclick="switchView('cloud')">Cloud Sync</button>
+      <button class="nav-item" data-view="shared" onclick="switchView('shared')">Shared by Me</button>
+      <button class="nav-item" data-view="received" onclick="switchView('received')">Received</button>
+      <div class="nav-label">SECURE</div>
+      <button class="nav-item" data-view="private" onclick="switchView('private')">Private Vault</button>
+      <button class="nav-item" data-view="idwallet" onclick="switchView('idwallet')">ID Wallet</button>
+      <button class="nav-item" data-view="idfiles" onclick="switchView('idfiles')">ID Files</button>
+      <button class="nav-item" data-view="starred" onclick="switchView('starred')">Starred</button>
+      <button class="nav-item" data-view="trash" onclick="switchView('trash')">Trash</button>
+      <div class="nav-label">GENERAL</div>
+      <button class="nav-item" data-view="settings" onclick="switchView('settings')">Settings</button>
+      <button class="nav-item" onclick="handleLogout()">Logout</button>
+    </nav>
+    <div class="storage-widget">
+      <div class="storage-head"><span>☁ Cloud Storage</span><span id="storagePct">0%</span></div>
+      <div class="storage-bar"><div id="storageFill" class="storage-fill"></div></div>
+      <p id="storageText">0 MB used</p>
+      <div class="sync-status" id="syncStatusText">● Synced</div>
+      <button class="btn-upgrade" onclick="syncNow(true)">⟳ Sync Now</button>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn" id="topBackBtn" onclick="goBack()" title="Back" style="display:none">←</button>
+      <button class="icon-btn mobile-menu" onclick="toggleSidebar()">☰</button>
+      <button class="icon-btn side-expand-btn" onclick="toggleSideCollapse()" title="Show sidebar">⇥</button>
+      <div class="appbar-brand"><span class="appbar-logo">◼</span><b>VaultDrive</b></div>
+      <div class="search-wrap">
+        <div class="search-box">
+          <span>⌕</span>
+          <input type="text" id="globalSearch" placeholder="Search files, IDs..." oninput="onSearch(this.value)" onfocus="onSearch(this.value)" autocomplete="off">
+          <kbd>⌘K</kbd>
+        </div>
+        <div id="searchResults" class="search-results" style="display:none"></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="sync-pill" id="syncPill" onclick="switchView('cloud')" title="Cloud sync status">☁ <span id="syncPillText">Synced</span></button>
+        <button class="icon-btn" onclick="showNotifications()" title="Notifications">◔<span class="notif-dot" id="notifDot"></span></button>
+        <button class="icon-btn" onclick="switchView('settings')" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <div class="content" id="contentArea">
+      <section id="view-dashboard" class="view">
+        <div class="page-head">
+          <div><h1>Recent Files</h1><p>Your latest uploads — newest first</p></div>
+          <div class="page-actions"><button class="btn-primary" onclick="openUploadModal()">＋ Upload</button></div>
+        </div>
+        <div class="panel">
+          <div id="recentFiles" class="recent-list"></div>
+          <div id="recentEmpty" class="empty-state" style="display:none">
+            <h3>No files yet</h3><p>Files you upload appear here, newest first</p>
+            <button class="btn-primary" onclick="openUploadModal()">＋ Upload your first file</button>
+          </div>
+        </div>      </section>
+
+      <section id="view-files" class="view" style="display:none">
+        <div class="page-head">
+          <div><h1 id="filesTitle">My Files</h1><p id="filesSub">All your uploaded files</p></div>
+          <div class="page-actions">
+            <button class="btn-outline" onclick="smartOrganise()" title="Tidy up your files">✦ Organise</button>
+            <select id="sortSelect" onchange="renderFiles()" class="select"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">Name A–Z</option><option value="size">Largest first</option></select>
+            <button class="btn-outline" id="viewToggleBtn" onclick="toggleGridView()">▦ Grid</button>
+          </div>
+        </div>
+        <div class="filter-chips" id="filterChips">
+          <button class="chip active" data-filter="all" onclick="setFilter('all')">All Types</button>
+          <button class="chip" data-filter="document" onclick="setFilter('document')">▭ Documents</button>
+          <button class="chip" data-filter="image" onclick="setFilter('image')">▣ Images</button>
+          <button class="chip" data-filter="video" onclick="setFilter('video')">▶ Videos</button>
+          <button class="chip" data-filter="audio" onclick="setFilter('audio')">♪ Audio</button>
+          <button class="chip" data-filter="archive" onclick="setFilter('archive')">▦ Archives</button>
+          <button class="chip" data-filter="other" onclick="setFilter('other')">◈ Others</button>
+        </div>
+        <div id="filesGrid" class="files-grid"></div>
+        <div id="filesEmpty" class="empty-state" style="display:none"><div class="empty-icon">▤</div><h3>No files here yet</h3><p>Upload your first file</p><button class="btn-primary" onclick="openUploadModal()">＋ Upload Files</button></div>
+      </section>
+
+      <section id="view-cloud" class="view" style="display:none">
+        <div class="page-head"><div><h1>☁ Cloud Sync</h1><p>Your files sync automatically to the cloud</p></div></div>
+        <div class="cloud-grid">
+          <div class="panel cloud-main">
+            <div class="cloud-status-row">
+              <div class="cloud-big-icon" id="cloudBigIcon">☁</div>
+              <div><h3 id="cloudStatusTitle">All files synced</h3><p class="muted" id="cloudStatusSub">Last synced just now</p></div>
+              <label class="switch"><input type="checkbox" id="autoSyncToggle" checked onchange="toggleAutoSync(this.checked)"><span class="slider"></span></label>
+            </div>
+            <div class="big-meter" style="margin-top:20px">
+              <div class="big-meter-num"><b id="cloudUsed">0 MB</b><span id="cloudLimit"> of storage used</span></div>
+              <div class="storage-bar big"><div id="cloudFill" class="storage-fill"></div></div>
+              <div class="meter-legend"><span id="cloudPct">0%</span><span id="cloudFree">&nbsp;</span></div>
+            </div>
+            <div id="cloudBreakdown" class="breakdown" style="margin-top:16px"></div>
+            <div class="cloud-actions"><button class="btn-primary" onclick="syncNow(true)">⟳ Sync Now</button></div>
+          </div>
+          <div class="panel"><h3>↻ Sync Activity</h3><div id="syncActivity" class="activity-feed" style="margin-top:12px"></div></div>
+        </div>
+        <div class="panel"><div class="panel-head"><h3>Sync Queue</h3><span class="muted" id="queueCount">0 pending</span></div><div id="syncQueue" class="recent-list"></div></div>
+      </section>
+
+      <section id="view-shared" class="view" style="display:none">
+        <div class="page-head"><div><h1>↗ Shared by Me</h1><p>Links &amp; files you've shared with others</p></div></div>
+        <div id="sharedList" class="shared-list"></div>
+        <div id="sharedEmpty" class="empty-state" style="display:none"><div class="empty-icon">↗</div><h3>Nothing shared yet</h3><p>Go to My Files → click Share on any file</p><button class="btn-primary" onclick="switchView('files')">Browse Files</button></div>
+      </section>
+
+      <section id="view-received" class="view" style="display:none">
+        <div class="page-head"><div><h1>↙ Received Files</h1><p>Files shared with you by others</p></div><div class="page-actions"><button class="btn-primary" onclick="openReceiveModal()">↙ Receive a File</button></div></div>
+
+        <div class="card" style="margin-bottom:18px">
+          <div class="card-head"><h3>Receive a file</h3></div>
+          <div style="padding:16px">
+            <div class="recv-panel">
+              <div class="recv-drop" id="recvDrop">
+                <div style="font-size:30px;margin-bottom:8px">↙</div>
+                <b>Drop a file here to receive it</b>
+                <p class="muted" style="font-size:13px;margin:4px 0 12px">Someone sent you a file? Add it to your incoming list — then save it to My Files.</p>
+                <button type="button" class="btn-primary" onclick="openVaultPicker()">Choose from My Files</button>
+                <input type="file" id="recvFileInput" multiple hidden>
+              </div>
+              <div class="recv-or">or</div>
+              <div class="recv-link">
+                <label class="field" style="margin:0"><span>Paste a VaultDrive share link</span>
+                  <div style="display:flex;gap:8px">
+                    <input type="text" id="recvLinkInput" placeholder="https://…/s/abc123xyz" style="flex:1">
+                    <button type="button" class="btn-outline" onclick="receiveFromLink()">Receive</button>
+                  </div>
+                </label>
+                <label class="field" style="margin:14px 0 0"><span>Sender name (optional)</span>
+                  <input type="text" id="recvFromName" placeholder="e.g. Rahul Sharma">
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="receivedList" class="received-list"></div>
+        <div id="receivedEmpty" class="empty-state" style="display:none"><div class="empty-icon">↙</div><h3>No received files</h3><p>When someone shares a file with you, it appears here</p></div>
+      </section>
+
+      <section id="view-private" class="view" style="display:none">
+        <div id="vaultCreate" class="vault-lock" style="display:none">
+          <div class="lock-card">
+            <div class="lock-icon">⬣</div><h2>Create your vault password</h2><p>Pick one password to open your Private Vault and ID Wallet</p>
+            <input type="password" id="vaultNewPass" placeholder="New password (4–8 letters + numbers)" autocomplete="off" style="width:100%;text-align:center;font-size:16px;padding:12px">
+            <input type="password" id="vaultNewPass2" placeholder="Repeat password" autocomplete="off" style="width:100%;text-align:center;font-size:16px;padding:12px;margin-top:8px">
+            <button class="btn-primary btn-full" style="margin-top:12px" onclick="createVaultPass()">Create &amp; Unlock</button>
+            <div id="vaultCreateErr" class="error-box" style="display:none"></div>
+          </div>
+        </div>
+        <div id="vaultLocked" class="vault-lock">
+          <div class="lock-card">
+            <div class="lock-icon">⬣</div><h2>Private Vault Locked</h2><p>Enter your private vault password to unlock</p>
+            <input type="password" id="pinTyped" placeholder="Vault password" autocomplete="off" style="width:100%;text-align:center;font-size:16px;padding:12px" onkeydown="if(event.key==='Enter'){event.preventDefault();vaultTypeSubmit();}">
+            <button class="btn-primary btn-full" style="margin-top:10px" onclick="vaultTypeSubmit()">Unlock Vault</button>
+            <div id="pinError" class="error-box" style="display:none"></div>
+            <button class="link" onclick="resetVaultPin()">Forgot password? Reset vault</button>
+          </div>
+        </div>
+        <div id="vaultUnlocked" style="display:none">
+          <div class="page-head"><div><h1>⬣ Private Vault</h1><p>Only you can see these files</p></div><div class="page-actions"><button class="btn-outline" onclick="lockVault()">⬣ Lock Vault</button></div></div>
+          <div id="privateGrid" class="files-grid"></div>
+          <div id="privateEmpty" class="empty-state" style="display:none"><div class="empty-icon">⬣</div><h3>Vault is empty</h3><p>Add private files only you can access</p><button class="btn-primary" onclick="openUploadModal(true)">＋ Add Private File</button></div>
+        </div>
+      </section>
+
+      <section id="view-idwallet" class="view" style="display:none">
+        <div id="idWalletContent">
+          <div class="page-head"><div><h1>▭ Digital ID Wallet</h1><p>Your identity documents — private &amp; safe</p></div>
+            <div class="page-actions">
+              <select id="walletModeSelect" class="wallet-mode" onchange="setWalletMode(this.value)" title="How often to ask for the passcode">
+                <option value="always">Lock: always ask</option>
+                <option value="session">Lock: once per session</option>
+              </select>
+              <button class="btn-outline" id="idLockBtn" onclick="lockIdWallet()">⬣ Lock</button>
+              <button class="btn-primary" onclick="openIdModal()">＋ Add ID Document</button>
+            </div>
+          </div>
+          <div class="panel" style="margin-bottom:16px"><div class="panel-head"><h3>ID Expiry Alerts</h3></div><div id="expiryAlerts" class="alerts-list"><p class="muted">No expiring IDs</p></div></div>
+          <div id="idGrid" class="id-grid"></div>
+          <div id="idEmpty" class="empty-state" style="display:none"><div class="empty-icon">▭</div><h3>No IDs saved yet</h3><p>Add Aadhaar, PAN, Passport, Driving Licence &amp; more</p><button class="btn-primary" onclick="openIdModal()">＋ Add Your First ID</button></div>
+        </div>
+      </section>
+
+      <section id="view-settings" class="view" style="display:none">
+        <div class="page-head"><div><h1>⚙ Settings</h1><p>Profile, security, privacy and danger zone</p></div></div>
+
+        <div class="settings-list">
+          <!-- 1. PROFILE -->
+          <details class="set-cat" open>
+            <summary><span class="set-ic">◯</span><span><b>Profile</b><small>Name, email, account</small></span><span class="set-chev">▾</span></summary>
+            <div class="set-body">
+              <div class="profile-edit">
+                <div class="avatar xl" id="settingsAvatar">A</div>
+                <div style="flex:1">
+                  <label class="field"><span>Full Name</span><input type="text" id="settingsName"></label>
+                  <label class="field"><span>Email</span><input type="email" id="settingsEmail" disabled></label>
+                  <button class="btn-primary" onclick="saveProfile()">Save Changes</button>
+                </div>
+              </div>
+              <hr>
+              <p class="muted" style="font-size:13px">Signed in as <b id="settingsEmailText">—</b></p>
+              <button class="btn-outline" onclick="handleLogout()">→ Logout</button>
+            </div>
+          </details>
+
+          <!-- 2. SECURITY -->
+          <details class="set-cat" open>
+            <summary><span class="set-ic">⬣</span><span><b>Security</b><small>Password, vault PIN, permissions</small></span><span class="set-chev">▾</span></summary>
+            <div class="set-body">
+              <h3>Change Password</h3>
+              <label class="field"><span>Current Password</span><input type="password" id="curPass" placeholder="••••••••"></label>
+              <label class="field"><span>New Password</span><input type="password" id="newPass" placeholder="8+ characters, letters + numbers" oninput="updateNewPassHint()"></label>
+              <div class="pass-meter"><div id="newPassBar" class="pass-bar"></div></div>
+              <small id="newPassHint" class="hint">8+ characters • letters + numbers • not your name or email</small>
+              <button class="btn-outline" onclick="changePassword()">Change Password</button>
+
+              <hr>
+              <h3>⬣ Private Vault PIN</h3>
+              <p class="muted" id="vaultPinStatus">No PIN set yet</p>
+              <div id="curPinWrap" style="display:none">
+                <label class="field"><span>Current PIN <b style="font-weight:600">(required to change)</b></span><input type="text" id="curPinInput" placeholder="Enter your current PIN" maxlength="8" autocomplete="off"></label>
+              </div>
+              <label class="field"><span id="pinFieldLabel">New PIN</span><input type="text" id="vaultPinInput" placeholder="e.g. k7m2 (letters + numbers)" maxlength="8" autocomplete="off" oninput="updatePinStrength()"></label>
+              <div class="pass-meter"><div id="pinBar" class="pass-bar"></div></div>
+              <small id="pinHint" class="hint">4–8 characters • must mix letters and numbers • avoid 1234 / abcd</small>
+              <button class="btn-outline" style="margin-top:10px" onclick="setVaultPin()" id="setPinBtn">Set PIN</button>
+
+              <hr>
+              <h3>⬣ Private Vault password</h3>
+              <p class="muted" id="privPassStatus">One password for both — your main vault PIN opens the Private Vault too</p>
+              <div id="privCurWrap"><label class="field"><span>Current vault password</span><input type="password" id="privCurPass" autocomplete="off"></label></div>
+              <label class="field"><span>New separate private password</span><input type="password" id="privNewPass" placeholder="4–24 characters" autocomplete="off"></label>
+              <label class="field"><span>Repeat new private password</span><input type="password" id="privNewPass2" autocomplete="off"></label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                <button class="btn-outline" onclick="setPrivatePass()">Set separate password</button>
+                <button class="btn-outline" id="privPassOneBtn" onclick="useOnePass()" style="display:none">Use one password for both</button>
+              </div>
+              <small class="hint">Choose how the Private Vault opens: the same vault PIN for everything, or its own separate password.</small>
+
+              <hr>
+              <h3>◉ Files &amp; notifications</h3>
+              <p class="muted" style="font-size:13px">Files you pick are uploaded only when you choose them — no permissions or camera access needed, ever.</p>
+              <button class="link" onclick="askNotifOnly()">Turn on notifications (optional)</button>
+            </div>
+          </details>
+
+          <!-- 3. PRIVACY & APPEARANCE -->
+          <details class="set-cat" open>
+            <summary><span class="set-ic">▭</span><span><b>Privacy &amp; Appearance</b><small>ID lock, black &amp; white theme</small></span><span class="set-chev">▾</span></summary>
+            <div class="set-body">
+              <h3>ID Privacy</h3>
+              <label class="check" style="font-size:14px"><input type="checkbox" id="idPrivateToggle" checked onchange="toggleIdPrivate(this.checked)"> ⬣ Lock ID Wallet with vault PIN</label>
+              <p class="muted" style="font-size:13px;margin-top:6px">When ON, your ID documents need the PIN to view — just like Private Vault.</p>
+              <hr>
+              <h3>◐ Appearance — Black &amp; White</h3>
+              <div class="theme-row">
+                <button class="theme-btn active" id="themeLight" onclick="setTheme('light')">○ Light B&amp;W</button>
+                <button class="theme-btn" id="themeDark" onclick="setTheme('dark')">● Dark B&amp;W</button>
+              </div>
+              <hr>
+              <h3>♪ Sound</h3>
+              <label class="check" style="font-size:14px"><input type="checkbox" id="soundToggle" checked onchange="setSound(this.checked)"> Play a sound on upload &amp; actions</label>
+            </div>
+          </details>
+
+          <!-- 4. DANGER ZONE (PIN protected) -->
+          <details class="set-cat danger-cat">
+            <summary><span class="set-ic">⚠</span><span><b>Danger Zone</b><small>Protected by your vault PIN</small></span><span class="set-chev">▾</span></summary>
+            <div class="set-body">
+              <p class="muted" style="font-size:13px;margin-bottom:12px">These actions permanently remove data. They are locked behind your vault PIN so nobody else can wipe your vault.</p>
+              <div id="dangerLocked">
+                <label class="field"><span>Enter your vault PIN to unlock Danger Zone</span><input type="text" id="dangerPinInput" placeholder="Your vault PIN" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();unlockDangerZone();}"></label>
+                <button class="btn-outline" onclick="unlockDangerZone()">Unlock Danger Zone</button>
+                <p class="muted" id="dangerPinError" style="color:#b00020;font-size:13px;display:none;margin-top:8px"></p>
+              </div>
+              <div id="dangerUnlocked" style="display:none">
+                <div class="danger-row"><div><b>Delete all my files</b><p class="muted">Removes every file, screenshot, video and ID file. Keeps your account.</p></div><button class="btn-danger" onclick="clearAllFiles()">Delete all files</button></div>
+                <div class="danger-row"><div><b>Delete everything</b><p class="muted">Files, ID Wallet entries and activity history.</p></div><button class="btn-danger" onclick="clearAllData()">Delete all my data</button></div>
+                <button class="btn-outline" style="margin-top:10px" onclick="lockDangerZone()">⬣ Lock Danger Zone again</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- FAB upload button (app-style) -->
+<button id="fabUpload" class="fab" onclick="openUploadModal()" style="display:none" title="Upload files">＋</button>
+
+<!-- Phone-style bottom navigation -->
+<nav class="bottom-nav" id="bottomNav" style="display:none">
+  <button class="bottom-nav-item active" data-view="dashboard" onclick="switchView('dashboard')"><span>⌂</span><small>Home</small></button>
+  <button class="bottom-nav-item" data-view="files" onclick="switchView('files')"><span>▤</span><small>Files</small></button>
+  <button class="bottom-nav-upload" onclick="openUploadModal()"><span>＋</span></button>
+  <button class="bottom-nav-item" data-view="private" onclick="switchView('private')"><span>⬣</span><small>Vault</small></button>
+  <button class="bottom-nav-item" data-view="idwallet" onclick="switchView('idwallet')"><span>▭</span><small>IDs</small></button>
+</nav>
+
+<!-- ============ MODALS ============ -->
+<!-- App access permission (like real apps) -->
+<div id="uploadModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeUploadModal()">
+  <div class="modal">
+    <div class="modal-head"><h3>Upload Files</h3><button class="icon-btn" onclick="closeUploadModal()">✕</button></div>
+    <div class="dropzone" id="dropzone">
+      <div class="dz-icon">☁</div><h4>Drag &amp; drop files here</h4><p>Add any files — they are sorted for you</p>
+      <input type="file" id="fileInput" multiple hidden>
+      <button class="btn-primary" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+      <div class="upload-options">
+        <label class="check"><input type="checkbox" id="uploadPrivate"> ⬣ Save to Private Vault</label>
+      </div>
+    </div>
+    <div id="uploadList" class="upload-list"></div>
+    <div class="modal-foot"><button class="btn-outline" onclick="closeUploadModal()">Cancel</button><button class="btn-primary" onclick="finishUpload()">Upload</button></div>
+  </div>
+</div>
+
+<!-- ============ ID WALLET LOCK — plain password field ============ -->
+<input type="file" id="idAttachInput" accept="image/*,.pdf" hidden onchange="onIdAttachPick(this)">
+<div class="lock-overlay" id="idLockOverlay" style="display:none">
+  <div class="lock-card">
+    <div class="lock-icon">▭</div>
+    <h3 id="idLockTitle">ID Wallet locked</h3>
+    <p class="muted" id="idLockHint">Enter your vault password to open your IDs and ID files</p>
+    <div id="idUnlockWrap">
+      <input type="password" id="idPassInput" maxlength="24" placeholder="Enter password" onkeydown="if(event.key==='Enter')idUnlockSubmit()">
+      <div class="pin-error" id="idPinError" style="display:none"></div>
+      <label class="check" style="margin:8px 0"><input type="checkbox" id="idRememberSession"> Only ask once — until I reopen this app or page</label>
+      <button class="btn-primary btn-full" onclick="idUnlockSubmit()">Unlock</button>
+    </div>
+    <div id="idCreateWrap" style="display:none">
+      <input type="password" id="idNewPass" placeholder="New password (4–8 letters + numbers)" autocomplete="off">
+      <input type="password" id="idNewPass2" placeholder="Repeat password" autocomplete="off" style="margin-top:8px">
+      <button class="btn-primary btn-full" style="margin-top:10px" onclick="createIdPass()">Create &amp; Open</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ IN-APP FILE PICKER (Receive) ============ -->
+<div class="modal-overlay" id="vaultPickModal" style="display:none" onclick="if(event.target===this)closeVaultPicker()">
+  <div class="modal">
+    <div class="modal-head"><h3>Choose from My Files</h3><button class="icon-btn" onclick="closeVaultPicker()">✕</button></div>
+    <input type="search" id="vaultPickSearch" placeholder="Search files..." oninput="renderVaultPicker()" style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;margin-bottom:10px">
+    <div id="vaultPickList" class="pick-list"></div>
+    <div class="modal-foot"><button class="btn-outline" onclick="closeVaultPicker()">Cancel</button><button class="btn-primary" onclick="confirmVaultPicker()">Add to Received</button></div>
+  </div>
+</div>
+
+<div id="previewModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closePreview()">
+  <div class="modal wide"><div class="modal-head"><h3 id="previewTitle">Preview</h3><button class="icon-btn" onclick="closePreview()">✕</button></div><div id="previewBody" class="preview-body"></div><div class="modal-foot" id="previewFoot"></div></div>
+</div>
+
+<div id="shareModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeShare()">
+  <div class="modal"><div class="modal-head"><h3>↗ Share File</h3><button class="icon-btn" onclick="closeShare()">✕</button></div><div id="shareBody"></div></div>
+</div>
+
+<div id="idModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeIdModal()">
+  <div class="modal"><div class="modal-head"><h3 id="idModalTitle">Add ID Document</h3><button class="icon-btn" onclick="closeIdModal()">✕</button></div>
+    <div class="id-form"><input type="hidden" id="idEditId">
+      <div class="id-autofill" id="idAutofillBox">
+        <button type="button" class="btn-outline" onclick="document.getElementById('idAutoInput').click()">⚡ Upload ID Image/PDF to Auto-Fill</button>
+        <input type="file" id="idAutoInput" accept="image/*,.pdf" hidden onchange="onIdAutoFill(this)">
+        <small class="hint" id="idAutoHint">Pick your scan or PDF — the printed details fill the form. The same file becomes your attached document.</small>
+      </div>
+      <label class="field"><span>Country / Region</span><select id="idCountry" class="select" onchange="onIdCountryChange()"></select></label>
+      <label class="field"><span>Document Type</span><select id="idType" class="select" onchange="onIdTypeChange()"></select></label>
+      <div id="idTypeHint" class="id-hint"></div>
+
+      <label class="field"><span>Full Name on Document</span><input type="text" id="idName" required placeholder="As printed on the document"></label>
+      <label class="field" id="idNumberField"><span>Document Number</span><input type="text" id="idNumber" required placeholder="Document number"><small id="idNumberHint" class="hint"></small></label>
+      <div id="idExtraFields"></div>
+      <label class="field"><span>Date of Birth</span><input type="date" id="idDob"></label>
+      <label class="field"><span>Expiry Date</span><input type="date" id="idExpiry"></label>
+        <label class="check" style="margin:2px 0 12px"><input type="checkbox" id="idNoExpiry" onchange="const el=document.getElementById('idExpiry');el.disabled=this.checked;if(this.checked)el.value='';"> This ID has no expiry date (lifetime)</label>
+      <label class="field"><span>Issuing Authority</span><input type="text" id="idAuthority" placeholder="e.g. UIDAI, Govt. of India"><small id="idAuthorityHint" class="hint"></small></label>
+
+      <label class="field"><span>Upload the ID document (scan / photo / PDF)</span>
+        <div class="id-upload" id="idUploadBox">
+          <div id="idUploadPreview" class="id-upload-preview">No file chosen</div>
+          <input type="file" id="idDocInput" accept="image/*,.pdf" hidden onchange="onIdDocPick(this)">
+          <button type="button" class="btn-outline" onclick="document.getElementById('idDocInput').click()">Choose ID File</button>
+        </div>
+        <small class="hint">The document is checked like DigiLocker: real file integrity, the number's own checksum algorithm, and for PDFs the text printed on the document. Renaming a file never verifies it.</small>
+      </label>
+
+      <div class="modal-foot"><button type="button" class="btn-outline" onclick="closeIdModal()">Cancel</button><button type="button" class="btn-primary" onclick="saveId()">Save ID</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="idViewModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)this.style.display='none'"><div class="modal"><div class="modal-head"><h3>ID Details</h3><button class="icon-btn" onclick="document.getElementById('idViewModal').style.display='none'">✕</button></div><div id="idViewBody"></div></div></div>
+
+<!-- AI ASSISTANT (Black & White only) -->
+<div id="aiWidget" class="ai-widget">
+  <div id="aiChat" class="ai-chat" style="display:none">
+    <div class="ai-chat-head"><div><b>✦ Vault AI</b><span>Black &amp; White • Smart Helper</span></div><button onclick="toggleAI(false)">✕</button></div>
+    <div id="aiMessages" class="ai-messages"></div>
+    <div class="ai-quick"><button onclick="aiAsk('What can you do?')">👋 What can you do?</button><button onclick="aiAsk('Organise my files')">✦ Tidy up</button><button onclick="aiAsk('Storage summary')">☁ Storage</button></div>
+    <div class="ai-input"><input id="aiText" placeholder="Ask AI... e.g. find pdfs" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();aiSend();}"><button type="button" onclick="aiSend()">➤</button></div>
+  </div>
+  <button id="aiFab" class="ai-fab" onclick="toggleAI()">✦</button>
+</div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+<script src="js/app.js?v=7"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
